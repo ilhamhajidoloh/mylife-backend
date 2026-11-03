@@ -19,6 +19,32 @@ namespace back_mylife.Controllers
         private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
         private const long MaxImageSizeBytes = 5 * 1024 * 1024; // 5MB
 
+        private static readonly HashSet<string> ValidModuleKeys = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "cashflow",
+            "study-schedule",
+            "todos",
+            "tasks",
+            "events"
+        };
+        private const string DefaultModulesString = "cashflow,study-schedule,todos,tasks,events";
+
+        private static List<string> ParseModules(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return DefaultModulesString.Split(',').ToList();
+            }
+
+            var list = raw
+                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(m => ValidModuleKeys.Contains(m))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return list.Count > 0 ? list : DefaultModulesString.Split(',').ToList();
+        }
+
         public AuthController(
             AppDbContext context, 
             IConfiguration configuration,
@@ -31,11 +57,12 @@ namespace back_mylife.Controllers
             _logger = logger;
         }
 
-        public record RegisterDto(string Email, string Password, string FullName);
+        public record RegisterDto(string Email, string Password, string FullName, string? EnabledModules = null, List<string>? Modules = null);
         public record LoginDto(string Email, string Password);
         public record SocialLoginDto(string Provider, string ProviderId, string Email, string FullName);
         public record UpdateProfileDto(string FullName);
         public record ChangePasswordDto(string? CurrentPassword, string NewPassword);
+        public record UpdateModulesDto(List<string>? Modules, string? EnabledModules);
 
         private string? BuildProfileImageUrl(User user)
         {
@@ -83,11 +110,21 @@ namespace back_mylife.Controllers
                 return BadRequest(new { message = "อีเมลนี้ถูกใช้งานแล้ว" });
             }
 
+            var modulesList = (dto.Modules != null && dto.Modules.Count > 0)
+                ? dto.Modules.Where(m => ValidModuleKeys.Contains(m)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : ParseModules(dto.EnabledModules);
+
+            if (modulesList.Count == 0)
+            {
+                modulesList = DefaultModulesString.Split(',').ToList();
+            }
+
             var user = new User
             {
                 Email = dto.Email,
                 FullName = dto.FullName,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password)
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                EnabledModules = string.Join(",", modulesList)
             };
 
             _context.Users.Add(user);
@@ -100,7 +137,9 @@ namespace back_mylife.Controllers
                 userId = user.Id, 
                 email = user.Email, 
                 fullName = user.FullName,
-                profileImageUrl = BuildProfileImageUrl(user)
+                profileImageUrl = BuildProfileImageUrl(user),
+                enabledModules = user.EnabledModules,
+                modules = modulesList
             });
         }
 
@@ -121,7 +160,9 @@ namespace back_mylife.Controllers
                 userId = user.Id, 
                 email = user.Email, 
                 fullName = user.FullName,
-                profileImageUrl = BuildProfileImageUrl(user)
+                profileImageUrl = BuildProfileImageUrl(user),
+                enabledModules = user.EnabledModules ?? DefaultModulesString,
+                modules = ParseModules(user.EnabledModules)
             });
         }
 
@@ -141,7 +182,8 @@ namespace back_mylife.Controllers
                     Email = dto.Email,
                     FullName = dto.FullName,
                     GoogleId = dto.Provider.ToLower() == "google" ? dto.ProviderId : null,
-                    LineId = dto.Provider.ToLower() == "line" ? dto.ProviderId : null
+                    LineId = dto.Provider.ToLower() == "line" ? dto.ProviderId : null,
+                    EnabledModules = DefaultModulesString
                 };
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
@@ -160,7 +202,9 @@ namespace back_mylife.Controllers
                 userId = user.Id, 
                 email = user.Email, 
                 fullName = user.FullName,
-                profileImageUrl = BuildProfileImageUrl(user)
+                profileImageUrl = BuildProfileImageUrl(user),
+                enabledModules = user.EnabledModules ?? DefaultModulesString,
+                modules = ParseModules(user.EnabledModules)
             });
         }
 
@@ -178,7 +222,47 @@ namespace back_mylife.Controllers
                 hasGoogle = user.GoogleId != null, 
                 hasLine = user.LineId != null,
                 hasPassword = !string.IsNullOrEmpty(user.PasswordHash),
-                oracleStorageConfigured = _storageService.IsConfigured
+                oracleStorageConfigured = _storageService.IsConfigured,
+                enabledModules = user.EnabledModules ?? DefaultModulesString,
+                modules = ParseModules(user.EnabledModules)
+            });
+        }
+
+        [HttpGet("modules")]
+        public async Task<IActionResult> GetModules()
+        {
+            var user = await _context.Users.FindAsync(CurrentUserId);
+            if (user == null) return NotFound();
+
+            var modules = ParseModules(user.EnabledModules);
+            return Ok(new {
+                enabledModules = string.Join(",", modules),
+                modules
+            });
+        }
+
+        [HttpPut("modules")]
+        public async Task<IActionResult> UpdateModules([FromBody] UpdateModulesDto dto)
+        {
+            var user = await _context.Users.FindAsync(CurrentUserId);
+            if (user == null) return NotFound();
+
+            var list = (dto.Modules != null && dto.Modules.Count > 0)
+                ? dto.Modules.Where(m => ValidModuleKeys.Contains(m)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : ParseModules(dto.EnabledModules);
+
+            if (list.Count == 0)
+            {
+                return BadRequest(new { message = "ต้องเลือกเปิดใช้งานฟังก์ชันอย่างน้อย 1 รายการ" });
+            }
+
+            user.EnabledModules = string.Join(",", list);
+            await _context.SaveChangesAsync();
+
+            return Ok(new {
+                message = "บันทึกฟังก์ชันการใช้งานสำเร็จ",
+                enabledModules = user.EnabledModules,
+                modules = list
             });
         }
 
@@ -200,7 +284,7 @@ namespace back_mylife.Controllers
                 message = "อัปเดตโปรไฟล์สำเร็จ", 
                 userId = user.Id, 
                 email = user.Email, 
-                fullName = user.FullName,
+                fullName = user.FullName, 
                 profileImageUrl = BuildProfileImageUrl(user)
             });
         }

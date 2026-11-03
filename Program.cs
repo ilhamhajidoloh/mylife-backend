@@ -152,6 +152,33 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/", () => Results.Ok(new { message = "MyLife API is running!", status = "Healthy" }));
+// Automatically ensure ENABLEDMODULES column exists in USERS table
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+DECLARE
+  v_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM user_tab_columns WHERE table_name = 'USERS' AND column_name = 'ENABLEDMODULES';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""USERS"" ADD ""ENABLEDMODULES"" VARCHAR2(500) DEFAULT ''cashflow,study-schedule,todos,tasks,events''';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+
+    cmd.CommandText = @"UPDATE ""MYLIFE_APP"".""USERS"" SET ""ENABLEDMODULES"" = 'cashflow,study-schedule,todos,tasks,events' WHERE ""ENABLEDMODULES"" IS NULL";
+    await cmd.ExecuteNonQueryAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[Schema Migration Warning]: {ex.Message}");
+}
+
 app.MapControllers();
 
 app.Run();

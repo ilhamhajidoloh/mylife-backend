@@ -57,7 +57,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         Guid(b.Property(x => x.Id), "ID"); Varchar(b.Property(x => x.Email), "EMAIL", 320, false);
         Varchar(b.Property(x => x.PasswordHash), "PASSWORDHASH", 1000, true); Varchar(b.Property(x => x.FullName), "FULLNAME", 500, false);
         Varchar(b.Property(x => x.GoogleId), "GOOGLEID", 500, true); Varchar(b.Property(x => x.LineId), "LINEID", 500, true);
-        Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Varchar(b.Property(x => x.ProfileImageUrl), "PROFILEIMAGEURL", 2000, true);
+        Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Varchar(b.Property(x => x.ProfileImageUrl), "PROFILEIMAGEURL", 2000, true); Varchar(b.Property(x => x.EnabledModules), "ENABLEDMODULES", 500, true);
         b.HasIndex(x => x.Email).IsUnique().HasDatabaseName("UQ_Users_Email");
     }
     private static void ConfigureFinanceBook(EntityTypeBuilder<FinanceBook> b)

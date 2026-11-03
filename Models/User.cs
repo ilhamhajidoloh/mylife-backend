@@ -9,6 +9,7 @@ namespace back_mylife.Models
         public string? GoogleId { get; set; }
         public string? LineId { get; set; }
         public string? ProfileImageUrl { get; set; }
+        public string? EnabledModules { get; set; } = "cashflow,study-schedule,todos,tasks,events";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Navigation Properties
