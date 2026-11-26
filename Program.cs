@@ -258,30 +258,6 @@ DECLARE
   v_count NUMBER;
 BEGIN
   SELECT COUNT(*) INTO v_count FROM user_tab_columns
-  WHERE table_name = 'NOTES' AND column_name = 'REMINDERMINUTES';
-  IF v_count = 0 THEN
-    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""NOTES"" ADD ""REMINDERMINUTES"" NUMBER(19,0) DEFAULT 15 NOT NULL';
-  END IF;
-END;";
-    await cmd.ExecuteNonQueryAsync();
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"[Note Reminder Minutes Migration Warning]: {ex.Message}");
-}
-
-try
-{
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var conn = db.Database.GetDbConnection();
-    await conn.OpenAsync();
-    using var cmd = conn.CreateCommand();
-    cmd.CommandText = @"
-DECLARE
-  v_count NUMBER;
-BEGIN
-  SELECT COUNT(*) INTO v_count FROM user_tab_columns
   WHERE table_name = 'EMAILNOTIFICATIONPREFERENCES' AND column_name = 'NOTEREMINDERSENABLED';
   IF v_count = 0 THEN
     EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""EMAILNOTIFICATIONPREFERENCES"" ADD ""NOTEREMINDERSENABLED"" NUMBER(1,0) DEFAULT 1 NOT NULL';
