@@ -88,6 +88,7 @@ namespace back_mylife.Models
         public string Title { get; set; } = string.Empty;
         public string? Content { get; set; }
         public DateTime? RemindAt { get; set; }
+        public int ReminderMinutes { get; set; } = 15;
         public DateTime? ReminderSentAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -107,7 +107,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     private static void ConfigureNote(EntityTypeBuilder<Note> b)
     {
         b.ToTable("NOTES"); b.HasKey(x => x.Id).HasName("PK_Notes"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.UserId), "USERID");
-        Varchar(b.Property(x => x.Title), "TITLE", 1000, false); Varchar(b.Property(x => x.Content), "CONTENT", 4000, true); Timestamp(b.Property(x => x.RemindAt), "REMINDAT");
+        Varchar(b.Property(x => x.Title), "TITLE", 1000, false); Varchar(b.Property(x => x.Content), "CONTENT", 4000, true); Timestamp(b.Property(x => x.RemindAt), "REMINDAT"); Number(b.Property(x => x.ReminderMinutes), "REMINDERMINUTES");
         Timestamp(b.Property(x => x.ReminderSentAt), "REMINDERSENTAT"); Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Timestamp(b.Property(x => x.UpdatedAt), "UPDATEDAT");
         b.HasIndex(x => x.UserId).HasDatabaseName("IX_Notes_UserId"); b.HasIndex(x => x.RemindAt).HasDatabaseName("IX_Notes_RemindAt");
         b.HasOne(x => x.User).WithMany(x => x.Notes).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_Notes_Users");

@@ -41,6 +41,7 @@ public class NoteController(AppDbContext context) : AuthorizedApiController
             Title = request.Title.Trim(),
             Content = NormalizeContent(request.Content),
             RemindAt = request.RemindAt,
+            ReminderMinutes = NormalizeReminderMinutes(request.ReminderMinutes),
         };
 
         context.Notes.Add(note);
@@ -56,7 +57,8 @@ public class NoteController(AppDbContext context) : AuthorizedApiController
         var note = await context.Notes.FindAsync(id);
         if (note == null || note.UserId != CurrentUserId) return NotFound();
 
-        if (note.RemindAt != request.RemindAt)
+        var reminderMinutes = NormalizeReminderMinutes(request.ReminderMinutes);
+        if (note.RemindAt != request.RemindAt || note.ReminderMinutes != reminderMinutes)
         {
             note.ReminderSentAt = null;
         }
@@ -64,6 +66,7 @@ public class NoteController(AppDbContext context) : AuthorizedApiController
         note.Title = request.Title.Trim();
         note.Content = NormalizeContent(request.Content);
         note.RemindAt = request.RemindAt;
+        note.ReminderMinutes = reminderMinutes;
         note.UpdatedAt = DateTime.UtcNow;
 
         await context.SaveChangesAsync();
@@ -96,6 +99,8 @@ public class NoteController(AppDbContext context) : AuthorizedApiController
 
     private static string? NormalizeContent(string? content) =>
         string.IsNullOrWhiteSpace(content) ? null : content.Trim();
+
+    private static int NormalizeReminderMinutes(int minutes) => Math.Clamp(minutes, 0, 10080);
 }
 
 public sealed class SaveNoteRequest
@@ -108,4 +113,7 @@ public sealed class SaveNoteRequest
     public string? Content { get; set; }
 
     public DateTime? RemindAt { get; set; }
+
+    [Range(0, 10080)]
+    public int ReminderMinutes { get; set; } = 15;
 }

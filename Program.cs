@@ -227,6 +227,7 @@ BEGIN
         ""TITLE"" VARCHAR2(1000) NOT NULL,
         ""CONTENT"" VARCHAR2(4000),
         ""REMINDAT"" TIMESTAMP(6),
+        ""REMINDERMINUTES"" NUMBER(19,0) DEFAULT 15 NOT NULL,
         ""REMINDERSENTAT"" TIMESTAMP(6),
         ""CREATEDAT"" TIMESTAMP(6) NOT NULL,
         ""UPDATEDAT"" TIMESTAMP(6) NOT NULL,
@@ -243,6 +244,30 @@ END;";
 catch (Exception ex)
 {
     Console.WriteLine($"[Notes Schema Migration Warning]: {ex.Message}");
+}
+
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+DECLARE
+  v_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM user_tab_columns
+  WHERE table_name = 'NOTES' AND column_name = 'REMINDERMINUTES';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""NOTES"" ADD ""REMINDERMINUTES"" NUMBER(19,0) DEFAULT 15 NOT NULL';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[Note Reminder Minutes Migration Warning]: {ex.Message}");
 }
 
 try
