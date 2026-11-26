@@ -25,9 +25,10 @@ namespace back_mylife.Controllers
             "study-schedule",
             "todos",
             "tasks",
-            "events"
+            "events",
+            "notes"
         };
-        private const string DefaultModulesString = "cashflow,study-schedule,todos,tasks,events";
+        private const string DefaultModulesString = "cashflow,study-schedule,todos,tasks,events,notes";
 
         private static List<string> ParseModules(string? raw)
         {
