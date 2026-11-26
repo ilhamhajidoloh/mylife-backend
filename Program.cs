@@ -166,17 +166,107 @@ DECLARE
 BEGIN
   SELECT COUNT(*) INTO v_count FROM user_tab_columns WHERE table_name = 'USERS' AND column_name = 'ENABLEDMODULES';
   IF v_count = 0 THEN
-    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""USERS"" ADD ""ENABLEDMODULES"" VARCHAR2(500) DEFAULT ''cashflow,study-schedule,todos,tasks,events''';
+    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""USERS"" ADD ""ENABLEDMODULES"" VARCHAR2(500) DEFAULT ''cashflow,study-schedule,todos,tasks,events,notes''';
   END IF;
 END;";
     await cmd.ExecuteNonQueryAsync();
 
-    cmd.CommandText = @"UPDATE ""MYLIFE_APP"".""USERS"" SET ""ENABLEDMODULES"" = 'cashflow,study-schedule,todos,tasks,events' WHERE ""ENABLEDMODULES"" IS NULL";
+    cmd.CommandText = @"UPDATE ""MYLIFE_APP"".""USERS"" SET ""ENABLEDMODULES"" = 'cashflow,study-schedule,todos,tasks,events,notes' WHERE ""ENABLEDMODULES"" IS NULL";
+    await cmd.ExecuteNonQueryAsync();
+
+    cmd.CommandText = @"
+DECLARE
+  v_table_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_table_count FROM user_tables WHERE table_name = 'APP_SCHEMA_MIGRATIONS';
+  IF v_table_count = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE TABLE ""MYLIFE_APP"".""APP_SCHEMA_MIGRATIONS"" (""KEY"" VARCHAR2(100) NOT NULL, ""APPLIEDAT"" TIMESTAMP(6) NOT NULL, CONSTRAINT ""PK_AppSchemaMigrations"" PRIMARY KEY (""KEY""))';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+
+    cmd.CommandText = @"
+DECLARE
+  v_migration_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_migration_count FROM ""MYLIFE_APP"".""APP_SCHEMA_MIGRATIONS"" WHERE ""KEY"" = 'add-notes-module';
+  IF v_migration_count = 0 THEN
+    UPDATE ""MYLIFE_APP"".""USERS""
+    SET ""ENABLEDMODULES"" = ""ENABLEDMODULES"" || ',notes'
+    WHERE ""ENABLEDMODULES"" IS NOT NULL
+      AND INSTR(',' || ""ENABLEDMODULES"" || ',', ',notes,') = 0;
+    INSERT INTO ""MYLIFE_APP"".""APP_SCHEMA_MIGRATIONS"" (""KEY"", ""APPLIEDAT"") VALUES ('add-notes-module', SYSTIMESTAMP);
+  END IF;
+END;";
     await cmd.ExecuteNonQueryAsync();
 }
 catch (Exception ex)
 {
     Console.WriteLine($"[Schema Migration Warning]: {ex.Message}");
+}
+
+// Notes are intentionally stored separately from todos, assignments, and activities.
+// A note may have one optional reminder time, but it never has a completion status.
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+DECLARE
+  v_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM user_tables WHERE table_name = 'NOTES';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE '
+      CREATE TABLE ""MYLIFE_APP"".""NOTES"" (
+        ""ID"" VARCHAR2(36) NOT NULL,
+        ""USERID"" VARCHAR2(36) NOT NULL,
+        ""TITLE"" VARCHAR2(1000) NOT NULL,
+        ""CONTENT"" VARCHAR2(4000),
+        ""REMINDAT"" TIMESTAMP(6),
+        ""REMINDERSENTAT"" TIMESTAMP(6),
+        ""CREATEDAT"" TIMESTAMP(6) NOT NULL,
+        ""UPDATEDAT"" TIMESTAMP(6) NOT NULL,
+        CONSTRAINT ""PK_Notes"" PRIMARY KEY (""ID""),
+        CONSTRAINT ""FK_Notes_Users"" FOREIGN KEY (""USERID"")
+          REFERENCES ""MYLIFE_APP"".""USERS"" (""ID"") ON DELETE CASCADE
+      )';
+    EXECUTE IMMEDIATE 'CREATE INDEX ""MYLIFE_APP"".""IX_Notes_UserId"" ON ""MYLIFE_APP"".""NOTES"" (""USERID"")';
+    EXECUTE IMMEDIATE 'CREATE INDEX ""MYLIFE_APP"".""IX_Notes_RemindAt"" ON ""MYLIFE_APP"".""NOTES"" (""REMINDAT"")';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[Notes Schema Migration Warning]: {ex.Message}");
+}
+
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+DECLARE
+  v_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM user_tab_columns
+  WHERE table_name = 'EMAILNOTIFICATIONPREFERENCES' AND column_name = 'NOTEREMINDERSENABLED';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""EMAILNOTIFICATIONPREFERENCES"" ADD ""NOTEREMINDERSENABLED"" NUMBER(1,0) DEFAULT 1 NOT NULL';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[Note Email Preference Migration Warning]: {ex.Message}");
 }
 
 app.MapControllers();

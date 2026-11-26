@@ -9,7 +9,7 @@ namespace back_mylife.Models
         public string? GoogleId { get; set; }
         public string? LineId { get; set; }
         public string? ProfileImageUrl { get; set; }
-        public string? EnabledModules { get; set; } = "cashflow,study-schedule,todos,tasks,events";
+        public string? EnabledModules { get; set; } = "cashflow,study-schedule,todos,tasks,events,notes";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Navigation Properties
@@ -18,6 +18,7 @@ namespace back_mylife.Models
         public ICollection<AcademicTerm> AcademicTerms { get; set; } = new List<AcademicTerm>();
         public ICollection<Activity> Activities { get; set; } = new List<Activity>();
         public ICollection<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+        public ICollection<Note> Notes { get; set; } = new List<Note>();
         public ICollection<Assignment> Assignments { get; set; } = new List<Assignment>();
         public ICollection<HealthLog> HealthLogs { get; set; } = new List<HealthLog>();
         public GoogleCalendarConnection? GoogleCalendarConnection { get; set; }

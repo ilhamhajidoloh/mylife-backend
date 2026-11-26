@@ -81,6 +81,21 @@ namespace back_mylife.Models
         public bool IsCompleted { get; set; }
     }
 
+    public class Note
+    {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid UserId { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Content { get; set; }
+        public DateTime? RemindAt { get; set; }
+        public DateTime? ReminderSentAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        [JsonIgnore]
+        public User? User { get; set; }
+    }
+
     public class Assignment
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -148,6 +163,7 @@ namespace back_mylife.Models
         public bool EventRemindersEnabled { get; set; } = true;
         public bool TaskRemindersEnabled { get; set; } = true;
         public bool BillRemindersEnabled { get; set; } = true;
+        public bool NoteRemindersEnabled { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

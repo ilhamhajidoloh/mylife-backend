@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Activity> Activities { get; set; }
     public DbSet<TodoItem> TodoItems { get; set; }
     public DbSet<TodoCompletion> TodoCompletions { get; set; }
+    public DbSet<Note> Notes { get; set; }
     public DbSet<Assignment> Assignments { get; set; }
     public DbSet<HealthLog> HealthLogs { get; set; }
     public DbSet<GoogleCalendarConnection> GoogleCalendarConnections { get; set; }
@@ -43,6 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         ConfigureActivity(modelBuilder.Entity<Activity>());
         ConfigureTodoItem(modelBuilder.Entity<TodoItem>());
         ConfigureTodoCompletion(modelBuilder.Entity<TodoCompletion>());
+        ConfigureNote(modelBuilder.Entity<Note>());
         ConfigureAssignment(modelBuilder.Entity<Assignment>());
         ConfigureHealthLog(modelBuilder.Entity<HealthLog>());
         ConfigureGoogleCalendarConnection(modelBuilder.Entity<GoogleCalendarConnection>());
@@ -102,6 +104,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         b.ToTable("TODOCOMPLETIONS"); b.HasKey(x => x.Id).HasName("PK_TodoCompletions"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.TodoItemId), "TODOITEMID"); Timestamp(b.Property(x => x.CompletedDate), "COMPLETEDDATE"); Bool(b.Property(x => x.IsCompleted), "ISCOMPLETED"); b.HasIndex(x => new { x.TodoItemId, x.CompletedDate }).IsUnique().HasDatabaseName("UQ_TC_Item_Date"); b.HasOne(x => x.TodoItem).WithMany().HasForeignKey(x => x.TodoItemId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_TC_TodoItems");
     }
+    private static void ConfigureNote(EntityTypeBuilder<Note> b)
+    {
+        b.ToTable("NOTES"); b.HasKey(x => x.Id).HasName("PK_Notes"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.UserId), "USERID");
+        Varchar(b.Property(x => x.Title), "TITLE", 1000, false); Varchar(b.Property(x => x.Content), "CONTENT", 4000, true); Timestamp(b.Property(x => x.RemindAt), "REMINDAT");
+        Timestamp(b.Property(x => x.ReminderSentAt), "REMINDERSENTAT"); Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Timestamp(b.Property(x => x.UpdatedAt), "UPDATEDAT");
+        b.HasIndex(x => x.UserId).HasDatabaseName("IX_Notes_UserId"); b.HasIndex(x => x.RemindAt).HasDatabaseName("IX_Notes_RemindAt");
+        b.HasOne(x => x.User).WithMany(x => x.Notes).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_Notes_Users");
+    }
     private static void ConfigureAssignment(EntityTypeBuilder<Assignment> b)
     {
         b.ToTable("ASSIGNMENTS"); b.HasKey(x => x.Id).HasName("PK_Assignments"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.UserId), "USERID"); Varchar(b.Property(x => x.Title), "TITLE", 1000, false); Varchar(b.Property(x => x.Subject), "SUBJECT", 1000, true); Timestamp(b.Property(x => x.Deadline), "DEADLINE"); Bool(b.Property(x => x.IsUrgent), "ISURGENT"); Bool(b.Property(x => x.IsCompleted), "ISCOMPLETED"); b.HasIndex(x => x.UserId).HasDatabaseName("IX_Assignments_UserId"); b.HasOne(x => x.User).WithMany(x => x.Assignments).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_Assignments_Users");
@@ -120,7 +130,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     }
     private static void ConfigureEmailNotificationPreference(EntityTypeBuilder<EmailNotificationPreference> b)
     {
-        b.ToTable("EMAILNOTIFICATIONPREFERENCES"); b.HasKey(x => x.Id).HasName("PK_EmailNotificationPreferences"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.UserId), "USERID"); Bool(b.Property(x => x.Enabled), "ENABLED"); Varchar(b.Property(x => x.RecipientEmail), "RECIPIENTEMAIL", 320, true); Bool(b.Property(x => x.ClassRemindersEnabled), "CLASSREMINDERSENABLED"); Number(b.Property(x => x.ClassReminderMinutes), "CLASSREMINDERMINUTES"); Bool(b.Property(x => x.EventRemindersEnabled), "EVENTREMINDERSENABLED"); Bool(b.Property(x => x.TaskRemindersEnabled), "TASKREMINDERSENABLED"); Bool(b.Property(x => x.BillRemindersEnabled), "BILLREMINDERSENABLED"); Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Timestamp(b.Property(x => x.UpdatedAt), "UPDATEDAT"); b.HasIndex(x => x.UserId).IsUnique().HasDatabaseName("UQ_ENP_UserId"); b.HasOne(x => x.User).WithOne(x => x.EmailNotificationPreference).HasForeignKey<EmailNotificationPreference>(x => x.UserId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_ENP_Users");
+        b.ToTable("EMAILNOTIFICATIONPREFERENCES"); b.HasKey(x => x.Id).HasName("PK_EmailNotificationPreferences"); Guid(b.Property(x => x.Id), "ID"); Guid(b.Property(x => x.UserId), "USERID"); Bool(b.Property(x => x.Enabled), "ENABLED"); Varchar(b.Property(x => x.RecipientEmail), "RECIPIENTEMAIL", 320, true); Bool(b.Property(x => x.ClassRemindersEnabled), "CLASSREMINDERSENABLED"); Number(b.Property(x => x.ClassReminderMinutes), "CLASSREMINDERMINUTES"); Bool(b.Property(x => x.EventRemindersEnabled), "EVENTREMINDERSENABLED"); Bool(b.Property(x => x.TaskRemindersEnabled), "TASKREMINDERSENABLED"); Bool(b.Property(x => x.BillRemindersEnabled), "BILLREMINDERSENABLED"); Bool(b.Property(x => x.NoteRemindersEnabled), "NOTEREMINDERSENABLED"); Timestamp(b.Property(x => x.CreatedAt), "CREATEDAT"); Timestamp(b.Property(x => x.UpdatedAt), "UPDATEDAT"); b.HasIndex(x => x.UserId).IsUnique().HasDatabaseName("UQ_ENP_UserId"); b.HasOne(x => x.User).WithOne(x => x.EmailNotificationPreference).HasForeignKey<EmailNotificationPreference>(x => x.UserId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_ENP_Users");
     }
     private static void ConfigureClassReminderSent(EntityTypeBuilder<ClassReminderSent> b)
     {

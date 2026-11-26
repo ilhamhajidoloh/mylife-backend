@@ -26,7 +26,8 @@ namespace back_mylife.Controllers
             int ClassReminderMinutes,
             bool EventReminders,
             bool TaskReminders,
-            bool BillReminders);
+            bool BillReminders,
+            bool NoteReminders);
 
         public record ReminderUserDto(
             Guid UserId,
@@ -41,7 +42,8 @@ namespace back_mylife.Controllers
             int EmailClassReminderMinutes,
             bool EmailEventRemindersEnabled,
             bool EmailTaskRemindersEnabled,
-            bool EmailBillRemindersEnabled);
+            bool EmailBillRemindersEnabled,
+            bool EmailNoteRemindersEnabled);
 
         private static EmailNotificationPreferencesDto ToDto(EmailNotificationPreference preference)
         {
@@ -52,7 +54,8 @@ namespace back_mylife.Controllers
                 preference.ClassReminderMinutes,
                 preference.EventRemindersEnabled,
                 preference.TaskRemindersEnabled,
-                preference.BillRemindersEnabled);
+                preference.BillRemindersEnabled,
+                preference.NoteRemindersEnabled);
         }
 
         private static EmailNotificationPreferencesDto DefaultDto(User user)
@@ -62,6 +65,7 @@ namespace back_mylife.Controllers
                 user.Email,
                 true,
                 15,
+                true,
                 true,
                 true,
                 true);
@@ -117,6 +121,7 @@ namespace back_mylife.Controllers
             preference.EventRemindersEnabled = dto.EventReminders;
             preference.TaskRemindersEnabled = dto.TaskReminders;
             preference.BillRemindersEnabled = dto.BillReminders;
+            preference.NoteRemindersEnabled = dto.NoteReminders;
             preference.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -140,7 +145,8 @@ namespace back_mylife.Controllers
                         (u.EmailNotificationPreference.EventRemindersEnabled ||
                          u.EmailNotificationPreference.TaskRemindersEnabled ||
                          u.EmailNotificationPreference.ClassRemindersEnabled ||
-                         u.EmailNotificationPreference.BillRemindersEnabled)))
+                         u.EmailNotificationPreference.BillRemindersEnabled ||
+                         u.EmailNotificationPreference.NoteRemindersEnabled)))
                 .Select(u => new ReminderUserDto(
                     u.Id,
                     u.Email,
@@ -154,7 +160,8 @@ namespace back_mylife.Controllers
                     u.EmailNotificationPreference == null ? 15 : u.EmailNotificationPreference.ClassReminderMinutes,
                     u.EmailNotificationPreference != null && u.EmailNotificationPreference.EventRemindersEnabled,
                     u.EmailNotificationPreference != null && u.EmailNotificationPreference.TaskRemindersEnabled,
-                    u.EmailNotificationPreference != null && u.EmailNotificationPreference.BillRemindersEnabled))
+                    u.EmailNotificationPreference != null && u.EmailNotificationPreference.BillRemindersEnabled,
+                    u.EmailNotificationPreference != null && u.EmailNotificationPreference.NoteRemindersEnabled))
                 .ToListAsync();
 
             return Ok(users);
