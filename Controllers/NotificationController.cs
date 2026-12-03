@@ -108,8 +108,8 @@ namespace back_mylife.Controllers
             {
                 items.Add(new NotificationItem(
                     "task",
-                    "งานใกล้กำหนดส่ง",
-                    $"{task.Title} — กำหนดส่ง {task.Deadline:dd/MM/yyyy HH:mm}",
+                    task.Deadline.HasValue ? "งานใกล้กำหนดส่ง" : "งานด่วน",
+                    $"{task.Title} — {(task.Deadline.HasValue ? $"กำหนดส่ง {task.Deadline:dd/MM/yyyy HH:mm}" : "ยังไม่มีกำหนดส่ง")}",
                     task.Deadline,
                     task.IsUrgent ? "high" : "medium"));
             }

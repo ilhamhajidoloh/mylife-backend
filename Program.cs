@@ -270,6 +270,31 @@ catch (Exception ex)
     Console.WriteLine($"[Note Email Preference Migration Warning]: {ex.Message}");
 }
 
+// Allow tasks to be created before a due date is announced.
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+DECLARE
+  v_nullable VARCHAR2(1);
+BEGIN
+  SELECT nullable INTO v_nullable FROM user_tab_columns
+  WHERE table_name = 'ASSIGNMENTS' AND column_name = 'DEADLINE';
+  IF v_nullable = 'N' THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE ""MYLIFE_APP"".""ASSIGNMENTS"" MODIFY ""DEADLINE"" NULL';
+  END IF;
+END;";
+    await cmd.ExecuteNonQueryAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[Optional Task Deadline Migration Warning]: {ex.Message}");
+}
+
 app.MapControllers();
 
 app.Run();

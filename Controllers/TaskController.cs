@@ -25,7 +25,7 @@ namespace back_mylife.Controllers
 
             var list = await _context.Assignments
                 .Where(a => a.UserId == userId)
-                .OrderBy(a => a.Deadline)
+                .OrderBy(a => a.Deadline == null).ThenBy(a => a.Deadline)
                 .ToListAsync();
             return Ok(list);
         }
@@ -79,7 +79,7 @@ namespace back_mylife.Controllers
 
             var urgentList = await _context.Assignments
                 .Where(a => a.UserId == userId && !a.IsCompleted && (a.IsUrgent || (a.Deadline >= now && a.Deadline <= upcoming3Days)))
-                .OrderBy(a => a.Deadline)
+                .OrderBy(a => a.Deadline == null).ThenBy(a => a.Deadline)
                 .ToListAsync();
 
             return Ok(urgentList);

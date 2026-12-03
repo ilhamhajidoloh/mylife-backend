@@ -103,7 +103,7 @@ namespace back_mylife.Models
         public Guid UserId { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Subject { get; set; }
-        public DateTime Deadline { get; set; }
+        public DateTime? Deadline { get; set; }
         public bool IsUrgent { get; set; } = false;
         public bool IsCompleted { get; set; } = false;
 
